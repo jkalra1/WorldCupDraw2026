@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 World Cup Pool — Live Payout Tracker</title>
+<style>
+  :root{
+    --bg:#0B0E11;
+    --surface:#12161B;
+    --surface-2:#1A1F26;
+    --border:#262C34;
+    --text:#EDEFF2;
+    --text-2:#9AA3AD;
+    --text-3:#6B7480;
+    --green:#3FB67F;
+    --green-bg:#16261F;
+    --amber:#E0A53C;
+    --amber-bg:#2A2114;
+    --red:#E2585A;
+    --gold:#D4AF37;
+    --silver:#B7C0C9;
+    --bronze:#C97A4A;
+    --g1-bg:#16263A; --g1-text:#7CB3E8;
+    --g2-bg:#16261C; --g2-text:#7FCB8E;
+    --g3-bg:#2A2113; --g3-text:#E0AE5C;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh;
+    padding:24px 16px 64px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+
+  .hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  .hdr h1{font-size:21px;font-weight:600;letter-spacing:-0.01em}
+  .hdr .sub{font-size:13px;color:var(--text-2);margin-top:2px}
+  .hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .badge{font-size:11px;padding:4px 10px;border-radius:20px;background:var(--surface-2);color:var(--text-2);font-weight:500;border:1px solid var(--border)}
+  .badge.live{background:var(--green-bg);color:var(--green);border-color:rgba(63,182,127,0.3)}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:5px;animation:pulse 1.2s ease-in-out infinite;vertical-align:middle}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .refresh-btn{display:flex;align-items:center;gap:6px;font-size:12px;padding:6px 12px;cursor:pointer;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-2)}
+  .refresh-btn:hover{background:var(--surface-2);color:var(--text)}
+  .refresh-btn:active{transform:scale(0.97)}
+  .refresh-btn svg{width:13px;height:13px}
+  .refresh-btn.loading svg{animation:spin 1s linear infinite}
+  @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+  .metric{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .metric .label{font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+  .metric .val{font-size:22px;font-weight:600;letter-spacing:-0.01em}
+  .metric .val.green{color:var(--green)}
+  .metric .val.amber{color:var(--amber)}
+
+  .tabs{display:flex;gap:2px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+  .tab{font-size:13px;padding:9px 14px;cursor:pointer;border:none;background:none;color:var(--text-3);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;font-family:inherit}
+  .tab.active{color:var(--text);border-bottom-color:var(--text)}
+  .tab:hover{color:var(--text)}
+
+  .panel{display:none}
+  .panel.active{display:block}
+
+  .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+  th{text-align:left;padding:10px 14px;font-weight:600;font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border);background:var(--surface-2)}
+  td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:var(--surface-2)}
+  .rank{font-size:13px;color:var(--text-3);width:32px}
+  .name{font-weight:600}
+  .team-pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;white-space:nowrap;font-weight:500}
+  .g1{background:var(--g1-bg);color:var(--g1-text)}
+  .g2{background:var(--g2-bg);color:var(--g2-text)}
+  .g3{background:var(--g3-bg);color:var(--g3-text)}
+  .earnings{font-weight:600;font-size:14px;color:var(--text-2)}
+  .earnings.pos{color:var(--green)}
+  .sub{font-size:11px;color:var(--text-3);margin-top:3px}
+
+  .result-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);font-size:13px}
+  .result-row:last-child{border-bottom:none}
+  .result-teams{flex:1}
+  .result-score{font-weight:600;min-width:44px;text-align:center;background:var(--surface-2);border-radius:8px;padding:3px 9px;font-size:13px}
+  .grp-tag{font-size:10px;padding:3px 7px;border-radius:6px;background:var(--surface-2);color:var(--text-3);white-space:nowrap;font-weight:500}
+  .sec{font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px;padding:0 2px}
+  .sec:first-child{margin-top:0}
+
+  .note{background:var(--amber-bg);border:1px solid rgba(224,165,60,0.25);border-radius:10px;padding:12px 16px;font-size:12px;color:var(--amber);margin-top:14px;line-height:1.5}
+  .err{background:rgba(226,88,90,0.1);border:1px solid rgba(226,88,90,0.3);border-radius:10px;padding:12px 16px;font-size:12px;color:var(--red);margin-bottom:14px}
+
+  .rules-table td:first-child{font-weight:500}
+  .rules-list{font-size:13px;color:var(--text);line-height:1.9;padding:2px}
+  .rules-list div{padding:3px 0}
+
+  .footer{text-align:center;margin-top:32px;font-size:11px;color:var(--text-3)}
+  .footer a{color:var(--text-2)}
+
+  @media(max-width:600px){
+    .metrics{grid-template-columns:repeat(2,1fr)}
+    table{font-size:12px}
+    th,td{padding:8px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hdr">
+    <div>
+      <h1>2026 World Cup Pool</h1>
+      <div class="sub" id="uptime">Loading live results...</div>
+    </div>
+    <div class="hdr-right">
+      <span class="badge" id="status-badge">Loading...</span>
+      <button class="refresh-btn" id="refresh-btn" onclick="fetchLive()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="metrics" id="metrics">
+    <div class="metric"><div class="label">Total prize pool</div><div class="val">$1,600</div></div>
+    <div class="metric"><div class="label">Paid out</div><div class="val amber">—</div></div>
+    <div class="metric"><div class="label">Current jackpot</div><div class="val green">—</div></div>
+    <div class="metric"><div class="label">Matches played</div><div class="val">—</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('leaderboard',this)">Leaderboard</button>
+    <button class="tab" onclick="showTab('teams',this)">Teams</button>
+    <button class="tab" onclick="showTab('results',this)">Results</button>
+    <button class="tab" onclick="showTab('rules',this)">Rules</button>
+  </div>
+
+  <div id="leaderboard" class="panel active">
+    <div style="padding:32px;text-align:center;color:var(--text-3);font-size:13px">Fetching live data...</div>
+  </div>
+  <div id="teams" class="panel"></div>
+  <div id="results" class="panel"></div>
+  <div id="rules" class="panel">
+    <div class="sec">Payout structure</div>
+    <div class="table-wrap">
+      <table class="rules-table">
+        <thead><tr><th>Stage</th><th>Group 2</th><th>Group 3</th></tr></thead>
+        <tbody>
+          <tr><td>Win (group stage)</td><td>$25 / win</td><td>$35 / win</td></tr>
+          <tr><td>Round of 16</td><td>$50</td><td>$60</td></tr>
+          <tr><td>Quarterfinal</td><td>$75</td><td>$85</td></tr>
+          <tr><td>Semifinal</td><td>$75</td><td>$100</td></tr>
+          <tr><td>Final appearance</td><td>$75</td><td>$100</td></tr>
+          <tr><td>Champion jackpot</td><td colspan="2">Remaining pool (min $500) — Group 1 team wins it all</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sec">Jackpot rules</div>
+    <div class="rules-list">
+      <div>• 16 players × $100 entry = $1,600 total pool</div>
+      <div>• Group 2 &amp; Group 3 payouts are deducted from the pool as they're earned</div>
+      <div>• Minimum jackpot reserved: $500 — payouts scale down proportionally if needed to protect it</div>
+      <div>• Group 1 teams earn no incremental payouts — they compete for the final jackpot only</div>
+      <div>• The participant holding the World Cup champion wins whatever remains in the jackpot</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    2026 FIFA World Cup Pool tracker · Live scores fetched via the Anthropic API · Refreshes automatically every 3 minutes
+  </div>
+
+</div>
+
+<script>
+const POOL=[
+  {name:"Tyler Heard", g1:"Netherlands",  g2:"Scotland",      g3:"Iraq"},
+  {name:"Estif",       g1:"Brazil",        g2:"Canada",        g3:"Curacao"},
+  {name:"Ian",         g1:"Uruguay",       g2:"Croatia",       g3:"Tunisia"},
+  {name:"Julian",      g1:"France",        g2:"Iran",          g3:"Jordan"},
+  {name:"Therann",     g1:"England",       g2:"Austria",       g3:"New Zealand"},
+  {name:"Wesley",      g1:"Argentina",     g2:"Turkiye",       g3:"South Korea"},
+  {name:"James",       g1:"Spain",         g2:"Egypt",         g3:"Haiti"},
+  {name:"Tyler Sherman",g1:"Morocco",      g2:"Paraguay",      g3:"Saudi Arabia"},
+  {name:"Gustavo",     g1:"Switzerland",   g2:"Ecuador",       g3:"Panama"},
+  {name:"Austin",      g1:"Colombia",      g2:"Cote D'Ivoire", g3:"Australia"},
+  {name:"Michael",     g1:"Belgium",       g2:"Sweden",        g3:"Qatar"},
+  {name:"Harrison",    g1:"USA",           g2:"Mexico",        g3:"Cape Verde"},
+  {name:"Tip",         g1:"Japan",         g2:"Czechia",       g3:"Bosnia"},
+  {name:"Zach",        g1:"Germany",       g2:"Senegal",       g3:"Uzbekistan"},
+  {name:"Zac Slaton",  g1:"Norway",        g2:"Algeria",       g3:"D.R Congo"},
+  {name:"Nathaniel",   g1:"Portugal",      g2:"Ghana",         g3:"South Africa"},
+];
+
+const G2_WIN=25,G2_R16=50,G2_QF=75,G2_SF=75,G2_FINAL=75;
+const G3_WIN=35,G3_R16=60,G3_QF=85,G3_SF=100,G3_FINAL=100;
+const TOTAL=1600,JACKPOT_MIN=500;
+
+let STATE={results:[],liveMatches:[],lastUpdated:null,error:null};
+
+const ALIASES={
+  "ivory coast":"cote d'ivoire","côte d'ivoire":"cote d'ivoire","cote d'ivoire":"cote d'ivoire",
+  "türkiye":"turkiye","turkey":"turkiye","turkiye":"turkiye",
+  "dr congo":"d.r congo","democratic republic of congo":"d.r congo","d.r. congo":"d.r congo","congo dr":"d.r congo",
+  "cape verde":"cape verde","cabo verde":"cape verde",
+  "bosnia and herzegovina":"bosnia","bosnia & herzegovina":"bosnia","bosnia":"bosnia",
+  "iran":"iran","islamic republic of iran":"iran",
+  "south korea":"south korea","korea republic":"south korea",
+  "usa":"usa","united states":"usa","us":"usa",
+  "new zealand":"new zealand",
+};
+
+function normTeam(t){
+  if(!t) return "";
+  const lo=t.trim().toLowerCase();
+  return ALIASES[lo]||(lo.charAt(0).toUpperCase()+lo.slice(1));
+}
+
+function getRecord(team,results){
+  let w=0,d=0,l=0;
+  const t=normTeam(team);
+  for(const r of results){
+    const h=normTeam(r.home),a=normTeam(r.away);
+    if(h===t||a===t){
+      const gs=h===t?r.hs:r.as, ga=h===t?r.as:r.hs;
+      if(gs>ga)w++; else if(gs===ga)d++; else l++;
+    }
+  }
+  return{w,d,l};
+}
+
+function getAdvancement(team,results){
+  return{r16:false,qf:false,sf:false,final:false};
+}
+
+function calcEarnings(person,results){
+  const rec2=getRecord(person.g2,results);
+  const rec3=getRecord(person.g3,results);
+  const adv2=getAdvancement(person.g2,results);
+  const adv3=getAdvancement(person.g3,results);
+  let g2=rec2.w*G2_WIN+(adv2.r16?G2_R16:0)+(adv2.qf?G2_QF:0)+(adv2.sf?G2_SF:0)+(adv2.final?G2_FINAL:0);
+  let g3=rec3.w*G3_WIN+(adv3.r16?G3_R16:0)+(adv3.qf?G3_QF:0)+(adv3.sf?G3_SF:0)+(adv3.final?G3_FINAL:0);
+  return{g2,g3,total:g2+g3,rec2,rec3};
+}
+
+async function fetchLive(){
+  const btn=document.getElementById('refresh-btn');
+  btn.classList.add('loading');
+  document.getElementById('status-badge').textContent='Updating...';
+
+  const prompt=`You are a data assistant for a World Cup pool tracker. Return ONLY valid JSON, no markdown, no explanation.
+
+Provide all completed 2026 FIFA World Cup group stage matches as of right now.
+
+Return this exact JSON shape:
+{
+  "matches": [
+    {"home": "TeamName", "away": "TeamName", "hs": 0, "as": 0, "date": "Jun 11", "group": "A", "status": "final"}
+  ],
+  "live": [
+    {"home": "TeamName", "away": "TeamName", "hs": 0, "as": 0, "minute": 45, "group": "A"}
+  ],
+  "total_played": 16
+}
+
+Use these exact team name spellings where applicable: Turkiye, Cote D'Ivoire, D.R Congo, Cape Verde, Bosnia, USA, South Korea, New Zealand, Iran.
+Include every completed match from June 11 through the most recent completed matches today. Live array should contain currently in-progress matches only (empty array if none).`;
+
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-6",
+        max_tokens:1000,
+        tools:[{type:"web_search_20250305",name:"web_search"}],
+        messages:[{role:"user",content:prompt}]
+      })
+    });
+    const data=await resp.json();
+
+    let raw="";
+    for(const block of data.content){
+      if(block.type==="text") raw+=block.text;
+    }
+    raw=raw.replace(/```json|```/g,"").trim();
+    const firstBrace=raw.indexOf('{');
+    const lastBrace=raw.lastIndexOf('}');
+    if(firstBrace===-1) throw new Error("No JSON found");
+    raw=raw.slice(firstBrace,lastBrace+1);
+    const parsed=JSON.parse(raw);
+
+    STATE.results=(parsed.matches||[]).map(m=>({
+      home:normTeam(m.home),away:normTeam(m.away),
+      hs:parseInt(m.hs)||0,as:parseInt(m.as)||0,
+      date:m.date||"",group:m.group||"",status:m.status||"final"
+    }));
+    STATE.liveMatches=(parsed.live||[]).map(m=>({
+      home:normTeam(m.home),away:normTeam(m.away),
+      hs:parseInt(m.hs)||0,as:parseInt(m.as)||0,
+      minute:m.minute||0,group:m.group||""
+    }));
+    STATE.lastUpdated=new Date();
+    STATE.error=null;
+    render();
+  } catch(e){
+    STATE.error="Couldn't fetch live data right now — showing last known results.";
+    if(STATE.results.length===0) loadFallback();
+    render();
+  }
+  btn.classList.remove('loading');
+}
+
+function loadFallback(){
+  STATE.results=[
+    {home:"Mexico",away:"South Africa",hs:2,as:0,date:"Jun 11",group:"A",status:"final"},
+    {home:"South Korea",away:"Czechia",hs:2,as:1,date:"Jun 11",group:"A",status:"final"},
+    {home:"Canada",away:"Bosnia",hs:1,as:1,date:"Jun 12",group:"B",status:"final"},
+    {home:"USA",away:"Paraguay",hs:4,as:1,date:"Jun 12",group:"D",status:"final"},
+    {home:"Switzerland",away:"Qatar",hs:1,as:1,date:"Jun 13",group:"B",status:"final"},
+    {home:"Brazil",away:"Morocco",hs:1,as:1,date:"Jun 13",group:"C",status:"final"},
+    {home:"Haiti",away:"Scotland",hs:0,as:1,date:"Jun 13",group:"C",status:"final"},
+    {home:"Australia",away:"Turkiye",hs:2,as:0,date:"Jun 13",group:"D",status:"final"},
+    {home:"Germany",away:"Curacao",hs:7,as:1,date:"Jun 14",group:"E",status:"final"},
+    {home:"Netherlands",away:"Japan",hs:2,as:2,date:"Jun 14",group:"F",status:"final"},
+    {home:"Cote D'Ivoire",away:"Ecuador",hs:1,as:0,date:"Jun 14",group:"E",status:"final"},
+    {home:"Sweden",away:"Tunisia",hs:5,as:1,date:"Jun 14",group:"F",status:"final"},
+    {home:"Spain",away:"Cape Verde",hs:0,as:0,date:"Jun 15",group:"H",status:"final"},
+    {home:"Belgium",away:"Egypt",hs:1,as:1,date:"Jun 15",group:"G",status:"final"},
+    {home:"Saudi Arabia",away:"Uruguay",hs:1,as:1,date:"Jun 15",group:"H",status:"final"},
+    {home:"Iran",away:"New Zealand",hs:2,as:2,date:"Jun 15",group:"G",status:"final"},
+  ];
+}
+
+function render(){
+  const results=STATE.results;
+  const live=STATE.liveMatches;
+  const earnings=POOL.map(p=>({...p,...calcEarnings(p,results)}));
+  const totalPaid=earnings.reduce((s,e)=>s+e.total,0);
+  const jackpot=Math.max(JACKPOT_MIN,TOTAL-totalPaid);
+  const played=results.length;
+
+  document.getElementById('uptime').textContent=STATE.lastUpdated
+    ?'Last updated '+STATE.lastUpdated.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+    :'Live scores not yet loaded';
+
+  if(live.length>0){
+    document.getElementById('status-badge').innerHTML='<span class="dot"></span>Live';
+    document.getElementById('status-badge').className='badge live';
+  } else {
+    document.getElementById('status-badge').textContent=`${played} matches played`;
+    document.getElementById('status-badge').className='badge';
+  }
+
+  document.getElementById('metrics').innerHTML=`
+    <div class="metric"><div class="label">Total prize pool</div><div class="val">$${TOTAL.toLocaleString()}</div></div>
+    <div class="metric"><div class="label">Paid out so far</div><div class="val amber">$${totalPaid.toLocaleString()}</div></div>
+    <div class="metric"><div class="label">Current jackpot</div><div class="val green">$${jackpot.toLocaleString()}</div></div>
+    <div class="metric"><div class="label">Matches played</div><div class="val">${played}</div></div>
+  `;
+
+  const sorted=[...earnings].sort((a,b)=>b.total-a.total);
+  let lb=STATE.error?`<div class="err">${STATE.error}</div>`:'';
+  lb+=`<div class="table-wrap"><table><thead><tr>
+    <th style="width:36px">#</th><th>Participant</th><th>Group 2 team</th><th>Group 3 team</th><th style="text-align:right">Earnings</th>
+  </tr></thead><tbody>`;
+  sorted.forEach((p,i)=>{
+    const r=i+1;
+    const medal=r===1?'🥇':r===2?'🥈':r===3?'🥉':r;
+    lb+=`<tr>
+      <td class="rank" style="font-size:${r<=3?'16':'13'}px">${medal}</td>
+      <td class="name">${p.name}</td>
+      <td><span class="team-pill g2">${p.g2}</span><div class="sub">${p.rec2.w}W ${p.rec2.d}D ${p.rec2.l}L · $${p.g2} earned</div></td>
+      <td><span class="team-pill g3">${p.g3}</span><div class="sub">${p.rec3.w}W ${p.rec3.d}D ${p.rec3.l}L · $${p.g3} earned</div></td>
+      <td style="text-align:right"><span class="earnings ${p.total>0?'pos':''}">$${p.total}</span></td>
+    </tr>`;
+  });
+  lb+=`</tbody></table></div>
+  <div class="note">Group 1 teams compete for the jackpot only — no incremental payouts. Current jackpot: <strong>$${jackpot.toLocaleString()}</strong></div>`;
+  document.getElementById('leaderboard').innerHTML=lb;
+
+  let tv=`<div class="table-wrap"><table><thead><tr>
+    <th>Participant</th><th>Group 1</th><th>Group 2</th><th>Group 3</th>
+  </tr></thead><tbody>`;
+  POOL.forEach(p=>{
+    const r1=getRecord(p.g1,results),r2=getRecord(p.g2,results),r3=getRecord(p.g3,results);
+    const f=r=>r.w+r.d+r.l>0?`${r.w}W-${r.d}D-${r.l}L`:'—';
+    tv+=`<tr>
+      <td class="name">${p.name}</td>
+      <td><span class="team-pill g1">${p.g1}</span><div class="sub">${f(r1)}</div></td>
+      <td><span class="team-pill g2">${p.g2}</span><div class="sub">${f(r2)}</div></td>
+      <td><span class="team-pill g3">${p.g3}</span><div class="sub">${f(r3)}</div></td>
+    </tr>`;
+  });
+  tv+=`</tbody></table></div>`;
+  document.getElementById('teams').innerHTML=tv;
+
+  let rv='<div class="table-wrap">';
+  let hasContent=false;
+  if(live.length>0){
+    hasContent=true;
+    rv+=`<div class="sec" style="padding:12px 14px 0">Live now</div>`;
+    live.forEach(m=>{
+      rv+=`<div class="result-row">
+        <span class="grp-tag">Grp ${m.group}</span>
+        <span class="result-teams">${m.home} vs ${m.away}</span>
+        <span class="result-score"><span class="dot"></span>${m.hs}–${m.as} <span style="font-size:10px;color:var(--text-3)">${m.minute}'</span></span>
+      </div>`;
+    });
+  }
+
+  const byDate={};
+  [...results].reverse().forEach(r=>{if(!byDate[r.date])byDate[r.date]=[];byDate[r.date].push(r)});
+  for(const[date,matches] of Object.entries(byDate)){
+    hasContent=true;
+    rv+=`<div class="sec" style="padding:12px 14px 0">${date}</div>`;
+    matches.forEach(r=>{
+      rv+=`<div class="result-row">
+        <span class="grp-tag">Grp ${r.group}</span>
+        <span class="result-teams">${r.home} vs ${r.away}</span>
+        <span class="result-score">${r.hs}–${r.as}</span>
+      </div>`;
+    });
+  }
+  rv+='</div>';
+  document.getElementById('results').innerHTML=hasContent?rv:'<div style="padding:24px;text-align:center;color:var(--text-3);font-size:13px">No completed matches yet.</div>';
+}
+
+function showTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+loadFallback();
+render();
+fetchLive();
+setInterval(fetchLive, 3*60*1000);
+</script>
+</body>
+</html>
